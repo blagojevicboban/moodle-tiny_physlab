@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Phase 3: the dialog chooses grade, topic and exercise (the presets of filter_physlab, or the free simulation of a
   module), the mode (predict-observe-explain only for presets with a question), the title, the starting values of the

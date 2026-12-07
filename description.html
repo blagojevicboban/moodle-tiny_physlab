@@ -1,16 +1,29 @@
+<p>A TinyMCE button that inserts PhysLab physics simulations and virtual laboratory exercises into any Moodle text: choose the grade, the topic and the exercise, set its starting values and see a live preview.</p>
 <div>
-  <p><strong>PhysLab button for TinyMCE</strong></p>
-  <p><em>Insert PhysLab physics exercises into any Moodle text from the editor.</em></p>
-  <div>
-    <a href="https://github.com/blagojevicboban/moodle-tiny_physlab/actions/workflows/ci.yml" target="_blank" rel="noreferrer noopener"><img src="https://github.com/blagojevicboban/moodle-tiny_physlab/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
-    <a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
-    <a href="https://github.com/blagojevicboban/moodle-tiny_physlab" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
-  </div>
-  <hr>
-  <p><strong>Status</strong></p>
-  <p>Version 0.1: choose the module by grade and topic, the mode and a title, with a live preview.
-  Ready exercises come in the next versions.</p>
-  <ul>
-    <li><strong>Translatable:</strong> English and Serbian (Latin and Cyrillic) strings.</li>
-  </ul>
+<a href="https://github.com/blagojevicboban/moodle-tiny_physlab/actions/workflows/ci.yml" target="_blank" rel="noreferrer noopener"><img src="https://github.com/blagojevicboban/moodle-tiny_physlab/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
+<a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
+<a href="https://github.com/blagojevicboban/moodle-tiny_physlab" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
 </div>
+<p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
+<p><strong>What's new in 0.2.0</strong></p>
+<ul>
+<li><strong>First public release:</strong> the dialog chooses an exercise by grade and topic of the physics curriculum, or the free simulation of a module.</li>
+<li><strong>Modes:</strong> free play, demonstration, laboratory exercise, and predict-observe-explain for exercises that have a question.</li>
+<li><strong>Starting values:</strong> set the parameters of the exercise (a decimal comma works) and decide whether every student gets the same measurements.</li>
+<li><strong>Editing:</strong> a double click on an exercise in the editor opens the dialog again; settings the dialog does not show are kept.</li>
+</ul>
+<p><strong>The PhysLab plugins</strong></p>
+<ul>
+<li><strong>filter_physlab:</strong> shows the embedded exercises and holds the simulations. Required.</li>
+<li><strong>PhysLab for TinyMCE (tiny_physlab, this plugin):</strong> the editor button.</li>
+<li><strong>PhysLab question type (qtype_physlab):</strong> quiz questions checked on the server.</li>
+</ul>
+<p><strong>Requirements</strong></p>
+<ul>
+<li>Moodle 4.5 to 5.3 with the TinyMCE editor.</li>
+<li>The filter plugin filter_physlab, which holds the exercises.</li>
+<li>Teachers and managers get the button through the capability tiny/physlab:viewplugin.</li>
+<li>Maturity: alpha.</li>
+<li>Languages: English, Serbian Latin and Serbian Cyrillic.</li>
+</ul>
+<p>Source code and issue tracker: <a href="https://github.com/blagojevicboban/moodle-tiny_physlab">https://github.com/blagojevicboban/moodle-tiny_physlab</a></p>
