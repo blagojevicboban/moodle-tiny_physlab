@@ -68,8 +68,9 @@ test('every preset is offered once, in the topic of its module', {skip}, async()
     assert.deepEqual(ids, presets.PRESETS.map((p) => p.id).sort());
     assert.equal(offered.filter((v) => v.startsWith('module:')).length, schema.MODULES.length);
     assert.equal(model.topicOptions(2, strings()).length, 4);
-    // Grade 2 modules have no simulation yet: no parameters.
-    assert.deepEqual(model.paramFields({schema: 'physlab-v1', module: 'optics'}, strings()), []);
+    // Every module has a free simulation with parameters, also the grade 2 ones (refraction: two indices and an angle).
+    assert.deepEqual(model.paramFields({schema: 'physlab-v1', module: 'optics'}, strings()).map((f) => f.id),
+        ['n1', 'n2', 'incidence']);
 });
 
 test('predict-observe-explain only for a preset with a question', {skip}, async() => {
@@ -131,7 +132,7 @@ test('the dialog needs the strings of modules, topics, preset titles and the par
         assert.equal(model.filterStringKeys().length, 15 + 8 + presets.PRESETS.length);
         assert.deepEqual(model.paramStringKeys({schema: 'physlab-v1', module: 'fluids', preset: 'capillarity'}),
             ['param_liquid', 'opt_liquid_water', 'opt_liquid_mercury', 'param_rt']);
-        assert.deepEqual(model.paramStringKeys({schema: 'physlab-v1', module: 'astro'}), []);
+        assert.deepEqual(model.paramStringKeys({schema: 'physlab-v1', module: 'astro'}), ['param_axis', 'param_ecc']);
         assert.equal(model.starterOf('preset:nope'), null);
         assert.equal(model.starterOf('module:gas'), null);
     });
