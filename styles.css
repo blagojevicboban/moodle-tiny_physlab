@@ -1,7 +1,18 @@
-.tiny-physlab-settings {
+.tiny-physlab-settings,
+.tiny-physlab-params {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
     gap: 0.75rem;
     margin-bottom: 0.75rem;
+}
+
+.tiny-physlab-wide {
+    grid-column: 1 / -1;
+}
+
+.tiny-physlab-params-box > summary {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
 }
 
 .tiny-physlab-preview {

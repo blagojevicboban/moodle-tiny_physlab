@@ -1,0 +1,72 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tiny_physlab/params
+
+    The starting values of the parameters of a PhysLab simulation; students can still change them.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * params - id, label, unit, and one of: range (min, max, step, value; typed as text so a decimal comma works), check (checked), select (options: value,
+      label, selected), text (value)
+
+    Example context (json):
+    {
+        "params": [
+            {"id": "v0", "label": "Initial speed", "unit": "m/s", "range": true, "min": 0, "max": 30, "step": 1, "value": 20},
+            {"id": "stop", "label": "Stop at rest", "unit": "", "check": true, "checked": true},
+            {"id": "liquid", "label": "Liquid", "unit": "", "select": true, "options": [
+                {"value": "water", "label": "Water", "selected": true}
+            ]}
+        ]
+    }
+}}
+<div class="tiny-physlab-params">
+{{#params}}
+    <div class="tiny-physlab-field">
+        {{#range}}
+        <label for="tiny-physlab-param-{{id}}">{{label}} ({{min}} … {{max}}{{#unit}} {{unit}}{{/unit}})</label>
+        <input type="text" inputmode="decimal" class="form-control" id="tiny-physlab-param-{{id}}" data-param="{{id}}"
+            value="{{value}}">
+        {{/range}}
+        {{#check}}
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="tiny-physlab-param-{{id}}" data-param="{{id}}"
+                {{#checked}}checked{{/checked}}>
+            <label class="form-check-label" for="tiny-physlab-param-{{id}}">{{label}}</label>
+        </div>
+        {{/check}}
+        {{#select}}
+        <label for="tiny-physlab-param-{{id}}">{{label}}</label>
+        <select class="custom-select form-select" id="tiny-physlab-param-{{id}}" data-param="{{id}}">
+            {{#options}}
+            <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+            {{/options}}
+        </select>
+        {{/select}}
+        {{#text}}
+        <label for="tiny-physlab-param-{{id}}">{{label}}</label>
+        <input type="text" class="form-control" id="tiny-physlab-param-{{id}}" data-param="{{id}}" value="{{value}}">
+        {{/text}}
+    </div>
+{{/params}}
+{{^params}}
+    <p class="text-muted">{{#str}}noparams, tiny_physlab{{/str}}</p>
+{{/params}}
+</div>

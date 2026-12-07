@@ -14,58 +14,124 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Tests of the dialog model. They need filter_physlab next to this repository (or FILTER_PHYSLAB) and are skipped
- * without it.
+ * Tests of the dialog model. They need filter_physlab with its presets (phase 1 or later) next to this repository (or
+ * FILTER_PHYSLAB) and are skipped without it.
  *
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HAS_FILTER} from './register.mjs';
+import {HAS_PRESETS} from './register.mjs';
 
-const skip = !HAS_FILTER && 'filter_physlab is not next to this repository';
+const skip = !HAS_PRESETS && 'filter_physlab with presets is not next to this repository';
 const load = async() => ({
     model: await import('../amd/src/model.js'),
     schema: await import('filter_physlab/schema'),
+    presets: await import('filter_physlab/presets'),
 });
 
 /**
- * Strings that echo their key, and gradelabel.
+ * Strings that echo their key, with gradelabel and freesim.
  *
  * @returns {Proxy}
  */
-const strings = () => new Proxy({gradelabel: (g) => `Grade ${g}`}, {get: (t, k) => (k in t ? t[k] : k)});
+const strings = () => new Proxy({gradelabel: (g) => `Grade ${g}`, freesim: (name) => `${name}: free`},
+    {get: (t, k) => (k in t ? t[k] : k)});
 
-test('the dialog lists every module once, grouped by grade and topic', {skip}, async() => {
-    const {model, schema} = await load();
-    const context = model.dialogContext({schema: 'physlab-v1', module: 'optics', mode: 'poe'}, strings());
-    const ids = context.groups.flatMap((g) => g.modules.map((m) => m.id));
-    assert.deepEqual(ids, schema.MODULES);
-    assert.equal(context.groups[0].label, 'Grade 1: topic_introduction');
-    assert.deepEqual(context.groups.flatMap((g) => g.modules).filter((m) => m.selected).map((m) => m.id), ['optics']);
-    assert.deepEqual(context.modes.filter((m) => m.selected).map((m) => m.value), ['poe']);
-    assert.equal(model.filterStringKeys().length, 15 + 8);
-});
+/** Settings of the dialog for a scenario, with nothing changed. */
+const unchanged = (model, config) => ({exercise: model.exerciseOf(config), mode: '', title: config.title || '',
+    fixedSeed: Number.isInteger(config.seed), seed: 5, params: {}});
 
-test('the settings build a valid scenario', {skip}, async() => {
-    const {model, schema} = await load();
-    const r = model.buildConfig({schema: 'physlab-v1', module: 'kinematics', mode: 'sandbox'},
-        {module: 'thermal', mode: 'lab', title: '  Calorimeter '});
-    assert.deepEqual(r, {ok: true, config: {schema: 'physlab-v1', module: 'thermal', mode: 'lab', title: 'Calorimeter'}});
-    assert.equal(schema.validate(r.config).ok, true);
-    assert.equal(model.buildConfig(r.config, {module: 'thermal', mode: 'lab', title: ''}).config.title, undefined);
-    assert.deepEqual(model.buildConfig(r.config, {module: 'gas', mode: 'lab', title: ''}), {ok: false, error: 'invalid'});
-});
-
-test('editing keeps the fields the dialog does not show, unless the module changes', {skip}, async() => {
+test('grade, topic and exercise of a preset are selected', {skip}, async() => {
     const {model} = await load();
-    const current = {schema: 'physlab-v1', module: 'oscillations', mode: 'lab', topic: 'oscillations_waves', grade: 2,
-        params: {lengths: [0.5, 1]}, hints: ['Measure 10 periods.']};
-    const same = model.buildConfig(current, {module: 'oscillations', mode: 'lab', title: ''}).config;
-    assert.deepEqual(same.params, {lengths: [0.5, 1]});
-    assert.deepEqual(same.hints, ['Measure 10 periods.']);
-    assert.equal(same.topic, undefined);
-    const other = model.buildConfig(current, {module: 'waves', mode: 'demo', title: ''}).config;
-    assert.deepEqual(other, {schema: 'physlab-v1', module: 'waves', mode: 'demo'});
+    const c = model.dialogContext({schema: 'physlab-v1', module: 'thermal', preset: 'calorimeter'}, strings());
+    assert.deepEqual(c.grades.filter((g) => g.selected).map((g) => g.value), [1]);
+    assert.deepEqual(c.topics.map((t) => t.value), ['introduction', 'mechanics', 'thermal', 'electricity']);
+    assert.deepEqual(c.topics.filter((t) => t.selected).map((t) => t.value), ['thermal']);
+    const options = c.groups.flatMap((g) => g.options);
+    assert.deepEqual(options.filter((o) => o.selected).map((o) => o.value), ['preset:calorimeter']);
+    assert.equal(options.at(-1).value, 'module:thermal');
+    assert.equal(options.at(-1).label, 'module_thermal: free');
+    assert.deepEqual(c.modes.filter((m) => m.selected).map((m) => m.value), ['sandbox']);
+    assert.equal(c.fixedseed, false);
+    assert.deepEqual(c.params.map((p) => p.id), ['m1', 'T1', 'm2', 'T2']);
+    assert.deepEqual(c.params[0], {id: 'm1', label: 'param_m1', unit: 'kg', range: true, min: 0.05, max: 0.4,
+        step: 0.01, value: 0.1});
 });
+
+test('every preset is offered once, in the topic of its module', {skip}, async() => {
+    const {model, schema, presets} = await load();
+    const offered = Object.keys(schema.TOPICS).flatMap((topic) => model.exerciseGroups(topic, strings())
+        .flatMap((g) => g.options.map((o) => o.value)));
+    const ids = offered.filter((v) => v.startsWith('preset:')).map((v) => v.slice(7)).sort();
+    assert.deepEqual(ids, presets.PRESETS.map((p) => p.id).sort());
+    assert.equal(offered.filter((v) => v.startsWith('module:')).length, schema.MODULES.length);
+    assert.equal(model.topicOptions(2, strings()).length, 4);
+    // Grade 2 modules have no simulation yet: no parameters.
+    assert.deepEqual(model.paramFields({schema: 'physlab-v1', module: 'optics'}, strings()), []);
+});
+
+test('predict-observe-explain only for a preset with a question', {skip}, async() => {
+    const {model} = await load();
+    const poe = model.modeOptions({schema: 'physlab-v1', module: 'gravity', preset: 'newton-tube'}, strings());
+    assert.deepEqual(poe.map((m) => m.value), ['sandbox', 'demo', 'poe', 'lab']);
+    assert.deepEqual(poe.filter((m) => m.selected).map((m) => m.value), ['poe']);
+    const free = model.modeOptions({schema: 'physlab-v1', module: 'gravity'}, strings());
+    assert.deepEqual(free.map((m) => m.value), ['sandbox', 'demo', 'lab']);
+    const r = model.buildConfig({schema: 'physlab-v1', module: 'gravity'},
+        {exercise: 'module:gravity', mode: 'poe', title: '', fixedSeed: false, seed: 1, params: {}});
+    assert.deepEqual(r, {ok: false, error: 'invalid'});
+});
+
+test('choosing a preset gives a short scenario: only what differs from the preset', {skip}, async() => {
+    const {model, schema} = await load();
+    const r = model.buildConfig({schema: 'physlab-v1', module: 'kinematics', preset: 'uniform-motion'},
+        {exercise: 'preset:braking', mode: 'sandbox', title: '', fixedSeed: false, seed: 1,
+            params: {x0: '0', v0: '20', a: '-4', stop: true}});
+    assert.deepEqual(r, {ok: true, config: {schema: 'physlab-v1', module: 'kinematics', preset: 'braking'}});
+    const changed = model.buildConfig(r.config, {exercise: 'preset:braking', mode: 'demo', title: ' Kočenje ',
+        fixedSeed: true, seed: 42, params: {v0: '15,5', a: '-4', stop: false}});
+    assert.deepEqual(changed.config, {schema: 'physlab-v1', module: 'kinematics', preset: 'braking', mode: 'demo',
+        title: 'Kočenje', seed: 42, params: {v0: 15.5, stop: false}});
+    assert.equal(schema.validate(changed.config).ok, true);
+});
+
+test('parameters are clamped and nonsense is ignored', {skip}, async() => {
+    const {model} = await load();
+    const r = model.buildConfig({schema: 'physlab-v1', module: 'thermal', preset: 'calorimeter'},
+        {exercise: 'preset:calorimeter', mode: '', title: '', fixedSeed: false, seed: 1,
+            params: {m1: '5', T1: 'hot', m2: '0.2', T2: '-100'}});
+    assert.deepEqual(r.config.params, {m1: 0.4, T2: 5});
+    assert.equal(model.parseNumber('1,5e3'), 1500);
+    assert.equal(model.parseNumber('1.2.3'), null);
+    assert.equal(model.parseNumber(''), null);
+});
+
+test('editing keeps a fixed seed and the fields the dialog does not show; a new exercise drops them', {skip}, async() => {
+    const {model} = await load();
+    const current = {schema: 'physlab-v1', module: 'electrostatics', preset: 'lab-ohm', topic: 'electricity', grade: 1,
+        seed: 777, hints: ['Start at 1 V.'], grading: {type: 'lab_table'}, params: {U: 6}};
+    const same = model.buildConfig(current, {...unchanged(model, current), params: {U: '6'}}).config;
+    assert.deepEqual(same, {schema: 'physlab-v1', module: 'electrostatics', preset: 'lab-ohm', seed: 777,
+        hints: ['Start at 1 V.'], grading: {type: 'lab_table'}, params: {U: 6}});
+    assert.equal(model.buildConfig(current, {...unchanged(model, current), fixedSeed: false}).config.seed, undefined);
+    const other = model.buildConfig(current, {exercise: 'preset:coulomb-law', mode: '', title: '', fixedSeed: false,
+        seed: 1, params: {}}).config;
+    assert.deepEqual(other, {schema: 'physlab-v1', module: 'electrostatics', preset: 'coulomb-law'});
+    // A free simulation with a chosen sim keeps it.
+    const sim = {schema: 'physlab-v1', module: 'thermal', sim: 'greenhouse'};
+    assert.deepEqual(model.buildConfig(sim, unchanged(model, sim)).config, sim);
+    assert.deepEqual(model.paramFields(sim, strings()).map((p) => p.id), ['albedo', 'eps']);
+});
+
+test('the dialog needs the strings of modules, topics, preset titles and the parameters of the exercise', {skip},
+    async() => {
+        const {model, presets} = await load();
+        assert.equal(model.filterStringKeys().length, 15 + 8 + presets.PRESETS.length);
+        assert.deepEqual(model.paramStringKeys({schema: 'physlab-v1', module: 'fluids', preset: 'capillarity'}),
+            ['param_liquid', 'opt_liquid_water', 'opt_liquid_mercury', 'param_rt']);
+        assert.deepEqual(model.paramStringKeys({schema: 'physlab-v1', module: 'astro'}), []);
+        assert.equal(model.starterOf('preset:nope'), null);
+        assert.equal(model.starterOf('module:gas'), null);
+    });
