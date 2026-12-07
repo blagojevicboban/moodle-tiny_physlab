@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The PhysLab dialog in TinyMCE: choose the module and mode, set a title, see it live, insert or edit.
+ * The PhysLab dialog in TinyMCE: choose grade, topic and exercise, set mode, title and parameters, see it live, insert
+ * or edit.
  *
  * @module     tiny_physlab/ui
  * @copyright  2026 Boban Blagojević
@@ -30,7 +31,8 @@ import {init as renderEmbeds} from 'filter_physlab/viewer';
 import {MODES} from 'filter_physlab/schema';
 import {component} from './common';
 import {STARTER, buildEmbedHtml, parseEmbedConfig} from './embed';
-import {dialogContext, filterStringKeys, buildConfig} from './model';
+import {dialogContext, filterStringKeys, paramStringKeys, paramFields, buildConfig, exerciseOf, starterOf, topicOptions,
+    exerciseGroups, modeOptions} from './model';
 
 const TINY_KEYS = ['dialogtitle', 'insert', 'update', 'placeholder', 'error_invalid', 'error_toolarge', 'previewfailed',
     ...MODES.map((m) => `mode_${m}`)];
@@ -38,22 +40,75 @@ const TINY_KEYS = ['dialogtitle', 'insert', 'update', 'placeholder', 'error_inva
 /**
  * Load the strings of the dialog.
  *
- * @returns {Promise<Object>} strings by key, and gradelabel(grade)
+ * @returns {Promise<Object>} strings by key, gradelabel(grade) and freesim(moduleName)
  */
 const loadStrings = async() => {
     const requests = TINY_KEYS.map((key) => ({key, component}))
         .concat(filterStringKeys().map((key) => ({key, component: 'filter_physlab'})));
-    const [values, grade1, grade2] = await Promise.all([
+    const [values, grade1, grade2, freesim] = await Promise.all([
         getStrings(requests),
         getString('gradelabel', component, 1),
         getString('gradelabel', component, 2),
+        getString('freesim', component, '{$a}'),
     ]);
-    const strings = {gradelabel: (grade) => (grade === 1 ? grade1 : grade2)};
+    const strings = {
+        gradelabel: (grade) => (grade === 1 ? grade1 : grade2),
+        freesim: (name) => freesim.split('{$a}').join(name),
+    };
     requests.forEach((request, i) => {
         strings[request.key] = values[i];
     });
     return strings;
 };
+
+/**
+ * Add the strings of the parameters of an exercise.
+ *
+ * @param {Object} strings
+ * @param {Object} config
+ * @returns {Promise<void>}
+ */
+const loadParamStrings = async(strings, config) => {
+    const keys = paramStringKeys(config).filter((key) => !(key in strings));
+    const values = await getStrings(keys.map((key) => ({key, component: 'filter_physlab'})));
+    keys.forEach((key, i) => {
+        strings[key] = values[i];
+    });
+};
+
+/**
+ * Replace the options of a select.
+ *
+ * @param {HTMLSelectElement} select
+ * @param {Object[]} items options, or groups with label and options
+ */
+const fillSelect = (select, items) => {
+    select.textContent = '';
+    const option = ({value, label, selected}) => {
+        const o = document.createElement('option');
+        o.value = value;
+        o.textContent = label;
+        o.selected = !!selected;
+        return o;
+    };
+    items.forEach((item) => {
+        if (item.options) {
+            const group = document.createElement('optgroup');
+            group.label = item.label;
+            item.options.forEach((o) => group.appendChild(option(o)));
+            select.appendChild(group);
+        } else {
+            select.appendChild(option(item));
+        }
+    });
+};
+
+/**
+ * A seed for "the same measurements for every student".
+ *
+ * @returns {number}
+ */
+const newSeed = () => Math.floor(Math.random() * 2147483647);
 
 /**
  * Open the dialog.
@@ -66,6 +121,7 @@ export const openDialog = async(editor, existingNode = null) => {
     const existing = existingNode ? parseEmbedConfig(existingNode.getAttribute('data-config')) : null;
     const current = existing || STARTER;
     const strings = await loadStrings();
+    await loadParamStrings(strings, current);
     const body = await Templates.render('tiny_physlab/dialog', dialogContext(current, strings));
     const modal = await ModalSaveCancel.create({title: strings.dialogtitle, body, large: true, removeOnClose: true});
     modal.setSaveButtonText(existing ? strings.update : strings.insert);
@@ -76,11 +132,21 @@ export const openDialog = async(editor, existingNode = null) => {
         error.classList.remove('d-none');
     };
     const field = (name) => root.querySelector(`[data-setting="${name}"]`);
-    const read = () => buildConfig(current, {
-        module: field('module').value,
-        mode: field('mode').value,
-        title: field('title').value,
-    });
+    const seed = newSeed();
+    const read = () => {
+        const params = {};
+        root.querySelector('[data-region="params"]').querySelectorAll('[data-param]').forEach((input) => {
+            params[input.dataset.param] = input.type === 'checkbox' ? input.checked : input.value;
+        });
+        return buildConfig(current, {
+            exercise: field('exercise').value,
+            mode: field('mode').value,
+            title: field('title').value,
+            fixedSeed: field('fixedseed').checked,
+            seed,
+            params,
+        });
+    };
 
     /**
      * Show the exercise as students will see it.
@@ -104,8 +170,46 @@ export const openDialog = async(editor, existingNode = null) => {
         }
     };
 
+    /**
+     * A new exercise was chosen: its modes and parameters, then the preview.
+     *
+     * @returns {Promise<void>}
+     */
+    const exerciseChanged = async() => {
+        const exercise = field('exercise').value;
+        const config = exercise === exerciseOf(current) ? current : starterOf(exercise);
+        fillSelect(field('mode'), modeOptions(config, strings));
+        await loadParamStrings(strings, config);
+        const {html, js} = await Templates.renderForPromise('tiny_physlab/params',
+            {params: paramFields(config, strings)});
+        Templates.replaceNodeContents(root.querySelector('[data-region="params"]'), html, js);
+        safePreview();
+    };
+
+    /**
+     * A new topic: its exercises, the first one chosen.
+     *
+     * @returns {Promise<void>}
+     */
+    const topicChanged = () => {
+        fillSelect(field('exercise'), exerciseGroups(field('topic').value, strings));
+        return exerciseChanged();
+    };
+
     root.addEventListener('change', (e) => {
-        if (e.target.matches('[data-setting]')) {
+        // The controls of the exercise in the preview are the students', not settings.
+        if (e.target.closest('[data-region="preview"]')) {
+            return;
+        }
+        const setting = e.target.dataset.setting;
+        if (setting === 'grade') {
+            fillSelect(field('topic'), topicOptions(Number(field('grade').value), strings));
+            topicChanged().catch(Notification.exception);
+        } else if (setting === 'topic') {
+            topicChanged().catch(Notification.exception);
+        } else if (setting === 'exercise') {
+            exerciseChanged().catch(Notification.exception);
+        } else if (setting || e.target.dataset.param) {
             safePreview();
         }
     });

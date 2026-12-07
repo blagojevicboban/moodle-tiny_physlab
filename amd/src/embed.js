@@ -24,11 +24,11 @@
 /** Largest serialized scenario in bytes (the limit of filter_physlab). */
 export const MAX_CONFIG_BYTES = 256 * 1024;
 
-/** The exercise the dialog shows for a new insert: motion, free play. */
+/** The exercise the dialog shows for a new insert: uniform motion. */
 export const STARTER = {
     schema: 'physlab-v1',
     module: 'kinematics',
-    mode: 'sandbox',
+    preset: 'uniform-motion',
 };
 
 /**

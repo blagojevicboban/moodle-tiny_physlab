@@ -17,34 +17,63 @@
 {{!
     @template tiny_physlab/dialog
 
-    Body of the PhysLab dialog in TinyMCE: module by grade and topic, mode, title and a live preview.
+    Body of the PhysLab dialog in TinyMCE: grade, topic and exercise, mode, title, the parameters of the simulation, the
+    seed and a live preview.
 
     @copyright  2026 Boban Blagojević
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Context variables required for this template:
-    * groups - grade and topic: label and modules (id, name, selected)
+    * grades - value, label, selected
+    * topics - value, label, selected (the topics of the selected grade)
+    * groups - one per module of the topic: label and options (value, label, selected)
     * modes - value, label, selected
     * title - title the teacher set, or empty
+    * fixedseed - true when every student gets the same measurements
+    * params - the parameter fields, see tiny_physlab/params
 
     Example context (json):
     {
-        "groups": [{"label": "Grade 1: Mechanics", "modules": [{"id": "kinematics", "name": "Motion", "selected": true}]}],
+        "grades": [{"value": 1, "label": "Grade 1", "selected": true}, {"value": 2, "label": "Grade 2", "selected": false}],
+        "topics": [{"value": "mechanics", "label": "Mechanics", "selected": true}],
+        "groups": [{"label": "Motion", "options": [
+            {"value": "preset:braking", "label": "Braking", "selected": true},
+            {"value": "module:kinematics", "label": "Motion: free simulation", "selected": false}
+        ]}],
         "modes": [{"value": "sandbox", "label": "Free play", "selected": true}],
-        "title": ""
+        "title": "",
+        "fixedseed": false,
+        "params": [{"id": "v0", "label": "Initial speed", "unit": "m/s", "range": true, "min": 0, "max": 30, "step": 1,
+            "value": 20}]
     }
 }}
 <div class="tiny-physlab-dialog">
     <div class="alert alert-danger d-none" data-region="error" role="alert"></div>
     <div class="tiny-physlab-settings">
         <div class="tiny-physlab-field">
-            <label for="tiny-physlab-module">{{#str}}modulelabel, tiny_physlab{{/str}}</label>
-            <select class="custom-select form-select" id="tiny-physlab-module" data-setting="module">
+            <label for="tiny-physlab-grade">{{#str}}gradeselect, tiny_physlab{{/str}}</label>
+            <select class="custom-select form-select" id="tiny-physlab-grade" data-setting="grade">
+                {{#grades}}
+                <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/grades}}
+            </select>
+        </div>
+        <div class="tiny-physlab-field">
+            <label for="tiny-physlab-topic">{{#str}}topicselect, tiny_physlab{{/str}}</label>
+            <select class="custom-select form-select" id="tiny-physlab-topic" data-setting="topic">
+                {{#topics}}
+                <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/topics}}
+            </select>
+        </div>
+        <div class="tiny-physlab-field tiny-physlab-wide">
+            <label for="tiny-physlab-exercise">{{#str}}exerciseselect, tiny_physlab{{/str}}</label>
+            <select class="custom-select form-select" id="tiny-physlab-exercise" data-setting="exercise">
                 {{#groups}}
                 <optgroup label="{{label}}">
-                    {{#modules}}
-                    <option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>
-                    {{/modules}}
+                    {{#options}}
+                    <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                    {{/options}}
                 </optgroup>
                 {{/groups}}
             </select>
@@ -62,7 +91,18 @@
             <input type="text" class="form-control" id="tiny-physlab-title" data-setting="title" value="{{title}}"
                 placeholder="{{#str}}titlehelp, tiny_physlab{{/str}}">
         </div>
+        <div class="tiny-physlab-field tiny-physlab-wide form-check">
+            <input type="checkbox" class="form-check-input" id="tiny-physlab-seed" data-setting="fixedseed"
+                {{#fixedseed}}checked{{/fixedseed}}>
+            <label class="form-check-label" for="tiny-physlab-seed">{{#str}}fixedseed, tiny_physlab{{/str}}</label>
+        </div>
     </div>
+    <details class="tiny-physlab-params-box" open>
+        <summary>{{#str}}paramslabel, tiny_physlab{{/str}}</summary>
+        <div data-region="params">
+            {{> tiny_physlab/params }}
+        </div>
+    </details>
     <h3 class="h6">{{#str}}previewlabel, tiny_physlab{{/str}}</h3>
     <div class="tiny-physlab-preview" data-region="preview"></div>
 </div>

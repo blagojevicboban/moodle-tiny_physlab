@@ -2,5 +2,9 @@
 
 ## Unreleased
 
+- Phase 3: the dialog chooses grade, topic and exercise (the presets of filter_physlab, or the free simulation of a
+  module), the mode (predict-observe-explain only for presets with a question), the title, the starting values of the
+  parameters and a fixed seed for the same measurements for every student. Only what differs from the preset is
+  written into the scenario. Requires filter_physlab 0.3.0.
 - Phase 0: the TinyMCE button and menu item, a dialog with the module (by grade and topic), the mode and a title, a
   live preview, editing by double click. English and Serbian (Latin and Cyrillic) strings.
