@@ -28,6 +28,9 @@ import {MODES, MODULES, TOPICS, topicOf, validate} from 'filter_physlab/schema';
 import {PRESETS, presetById, expand} from 'filter_physlab/presets';
 import {paramValues} from 'filter_physlab/modules/common';
 
+/** The extra topic of every grade with the project exercises (presets whose id starts with project-). */
+export const PROJECTS = 'projects';
+
 /** Grades of the curriculum. */
 export const GRADES = [1, 2];
 
@@ -89,7 +92,22 @@ export const starterOf = (exercise) => {
  * @returns {{value: string, label: string, selected: boolean}[]}
  */
 export const topicOptions = (grade, strings, selected) => Object.entries(TOPICS).filter(([, t]) => t.grade === grade)
-    .map(([value]) => ({value, label: strings[`topic_${value}`], selected: value === selected}));
+    .map(([value]) => ({value, label: strings[`topic_${value}`], selected: value === selected}))
+    .concat([{value: PROJECTS, label: strings[`topic_${PROJECTS}`], selected: selected === PROJECTS}]);
+
+/**
+ * The project exercises, one group per module; they are offered with the other exercises of their module as well.
+ *
+ * @param {Object} strings
+ * @param {string} [selected]
+ * @returns {{label: string, options: {value: string, label: string, selected: boolean}[]}[]}
+ */
+const projectGroups = (strings, selected) => MODULES
+    .map((module) => ({label: strings[`module_${module}`], options: PRESETS
+        .filter((p) => p.module === module && p.id.startsWith('project-'))
+        .map((p) => ({value: `preset:${p.id}`, label: strings[`preset_${p.id}_title`],
+            selected: `preset:${p.id}` === selected}))}))
+    .filter((g) => g.options.length > 0);
 
 /**
  * The exercises of a topic: the presets of each module, then its free simulation.
@@ -99,13 +117,14 @@ export const topicOptions = (grade, strings, selected) => Object.entries(TOPICS)
  * @param {string} [selected]
  * @returns {{label: string, options: {value: string, label: string, selected: boolean}[]}[]} one group per module
  */
-export const exerciseGroups = (topic, strings, selected) => TOPICS[topic].modules.map((module) => {
+export const exerciseGroups = (topic, strings, selected) => (topic === PROJECTS ? projectGroups(strings, selected)
+    : TOPICS[topic].modules.map((module) => {
     const name = strings[`module_${module}`];
     const options = PRESETS.filter((p) => p.module === module)
         .map((p) => ({value: `preset:${p.id}`, label: strings[`preset_${p.id}_title`]}));
     options.push({value: `module:${module}`, label: strings.freesim(name)});
     return {label: name, options: options.map((o) => ({...o, selected: o.value === selected}))};
-});
+}));
 
 /**
  * The mode an exercise has when the scenario does not set one.

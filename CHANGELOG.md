@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- The dialog has a topic Projects in every grade with the project exercises of filter_physlab (presets whose id starts with project-, for now LED or an ordinary bulb); they are also listed in the topic of their module. New string topic_projects in en, sr_lt and sr_cr.
+
 ## 0.2.0
 
 - Phase 3: the dialog chooses grade, topic and exercise (the presets of filter_physlab, or the free simulation of a
