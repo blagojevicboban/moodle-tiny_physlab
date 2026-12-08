@@ -35,7 +35,7 @@ import {dialogContext, filterStringKeys, paramStringKeys, paramFields, buildConf
     exerciseGroups, modeOptions} from './model';
 
 const TINY_KEYS = ['dialogtitle', 'insert', 'update', 'placeholder', 'error_invalid', 'error_toolarge', 'previewfailed',
-    ...MODES.map((m) => `mode_${m}`)];
+    'topic_projects', ...MODES.map((m) => `mode_${m}`)];
 
 /**
  * Load the strings of the dialog.

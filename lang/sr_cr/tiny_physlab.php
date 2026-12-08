@@ -48,5 +48,6 @@ $string['previewlabel'] = 'Преглед';
 $string['privacy:metadata'] = 'PhysLab додатак за TinyMCE не чува никакве личне податке.';
 $string['titlehelp'] = 'Остави празно за назив вежбе';
 $string['titlelabel'] = 'Наслов';
+$string['topic_projects'] = 'Пројекти';
 $string['topicselect'] = 'Тема';
 $string['update'] = 'Сачувај';

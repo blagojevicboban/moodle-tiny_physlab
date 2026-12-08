@@ -47,7 +47,7 @@ test('grade, topic and exercise of a preset are selected', {skip}, async() => {
     const {model} = await load();
     const c = model.dialogContext({schema: 'physlab-v1', module: 'thermal', preset: 'calorimeter'}, strings());
     assert.deepEqual(c.grades.filter((g) => g.selected).map((g) => g.value), [1]);
-    assert.deepEqual(c.topics.map((t) => t.value), ['introduction', 'mechanics', 'thermal', 'electricity']);
+    assert.deepEqual(c.topics.map((t) => t.value), ['introduction', 'mechanics', 'thermal', 'electricity', 'projects']);
     assert.deepEqual(c.topics.filter((t) => t.selected).map((t) => t.value), ['thermal']);
     const options = c.groups.flatMap((g) => g.options);
     assert.deepEqual(options.filter((o) => o.selected).map((o) => o.value), ['preset:calorimeter']);
@@ -67,7 +67,12 @@ test('every preset is offered once, in the topic of its module', {skip}, async()
     const ids = offered.filter((v) => v.startsWith('preset:')).map((v) => v.slice(7)).sort();
     assert.deepEqual(ids, presets.PRESETS.map((p) => p.id).sort());
     assert.equal(offered.filter((v) => v.startsWith('module:')).length, schema.MODULES.length);
-    assert.equal(model.topicOptions(2, strings()).length, 4);
+    assert.equal(model.topicOptions(2, strings()).length, 5);
+    assert.equal(model.topicOptions(1, strings()).at(-1).value, 'projects');
+    // The project exercises are also listed under the topic Projects, each in the group of its module.
+    const projects = model.exerciseGroups('projects', strings()).flatMap((g) => g.options.map((o) => o.value));
+    assert.deepEqual(projects, presets.PRESETS.filter((p) => p.id.startsWith('project-')).map((p) => `preset:${p.id}`));
+    assert.ok(projects.length > 0);
     // Every module has a free simulation with parameters, also the grade 2 ones (refraction: two indices and an angle).
     assert.deepEqual(model.paramFields({schema: 'physlab-v1', module: 'optics'}, strings()).map((f) => f.id),
         ['n1', 'n2', 'incidence']);

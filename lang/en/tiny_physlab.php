@@ -48,5 +48,6 @@ $string['previewlabel'] = 'Preview';
 $string['privacy:metadata'] = 'The PhysLab TinyMCE plugin does not store any personal data.';
 $string['titlehelp'] = 'Leave empty for the title of the exercise';
 $string['titlelabel'] = 'Title';
+$string['topic_projects'] = 'Projects';
 $string['topicselect'] = 'Topic';
 $string['update'] = 'Update';
