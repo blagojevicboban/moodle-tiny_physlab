@@ -1,5 +1,7 @@
 # PhysLab button for TinyMCE (tiny_physlab)
 
+**Website:** [PhysLab on CodeLab Edu](https://codelabedu.com/physics-lab-simulations-moodle) · [playground](https://codelabedu.com/play-physlab) · [free question packs](https://codelabedu.com/packs)
+
 A TinyMCE button and menu item (Insert, PhysLab exercise) that puts a PhysLab exercise into any Moodle text. Part of
 the PhysLab family: `filter_physlab` (simulations and laboratory exercises), `tiny_physlab` (this one) and
 `qtype_physlab` (quiz questions).
