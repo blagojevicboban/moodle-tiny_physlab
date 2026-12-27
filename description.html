@@ -5,13 +5,14 @@
 <a href="https://github.com/blagojevicboban/moodle-tiny_physlab" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
 </div>
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
-<p><strong>What's new in 0.3.0</strong></p>
+<p><strong>What's new in 0.4.0</strong></p>
 <ul>
-<li><strong>Projects:</strong> a topic Projects in every grade lists the project exercises, such as comparing an LED with an ordinary bulb, as a starting point for student work.</li>
+<li><strong>Lazy-loaded dialog:</strong> the dialog UI and model load only when the button is clicked, reducing Moodle's global page bundle.</li>
+<li><strong>Grade-filtered projects:</strong> the Projects topic lists only projects matching the selected grade.</li>
 </ul>
-<p><strong>What was new in 0.2.0</strong></p>
+<p><strong>Core capabilities</strong></p>
 <ul>
-<li><strong>First public release:</strong> the dialog chooses an exercise by grade and topic of the physics curriculum, or the free simulation of a module.</li>
+<li><strong>Curriculum picker:</strong> choose an exercise by grade and topic of the physics curriculum, or the free simulation of a module.</li>
 <li><strong>Modes:</strong> free play, demonstration, laboratory exercise, and predict-observe-explain for exercises that have a question.</li>
 <li><strong>Starting values:</strong> set the parameters of the exercise (a decimal comma works) and decide whether every student gets the same measurements.</li>
 <li><strong>Editing:</strong> a double click on an exercise in the editor opens the dialog again; settings the dialog does not show are kept.</li>
@@ -21,13 +22,16 @@
 <li><strong>filter_physlab:</strong> shows the embedded exercises and holds the simulations. Required.</li>
 <li><strong>PhysLab for TinyMCE (tiny_physlab, this plugin):</strong> the editor button.</li>
 <li><strong>PhysLab question type (qtype_physlab):</strong> quiz questions checked on the server.</li>
+<li><strong>PhysLab assignment submission (assignsubmission_physlab):</strong> interactive physics lab reports submitted in a Moodle Assignment.</li>
 </ul>
+<p><strong>Privacy</strong></p>
+<p>The editor plugin stores no personal data and calls no external service. Implements the Moodle Privacy API null provider.</p>
 <p><strong>Requirements</strong></p>
 <ul>
 <li>Moodle 4.5 to 5.3 with the TinyMCE editor.</li>
 <li>The filter plugin filter_physlab, which holds the exercises.</li>
 <li>Teachers and managers get the button through the capability tiny/physlab:viewplugin.</li>
-<li>Maturity: alpha.</li>
+<li>Maturity: beta.</li>
 <li>Languages: English, Serbian Latin and Serbian Cyrillic.</li>
 </ul>
 <p>Source code and issue tracker: <a href="https://github.com/blagojevicboban/moodle-tiny_physlab">https://github.com/blagojevicboban/moodle-tiny_physlab</a></p>

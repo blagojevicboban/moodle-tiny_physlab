@@ -24,7 +24,19 @@
 
 import {getStrings} from 'core/str';
 import {component, buttonName, menuItemName, icon, iconSvg} from './common';
-import {open} from './ui';
+
+/**
+ * Load the dialog lazily and open it.
+ *
+ * @param {Object} editor
+ * @param {Element|null} [existingNode]
+ */
+const open = (editor, existingNode = null) => {
+    import('./ui-lazy').then((ui) => {
+        ui.open(editor, existingNode);
+        return null;
+    }).catch(() => null);
+};
 
 /**
  * The PhysLab exercise element that contains a node, if any.

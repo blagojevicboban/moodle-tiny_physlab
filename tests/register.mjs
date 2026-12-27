@@ -28,9 +28,9 @@ import fs from 'node:fs';
 export const FILTER_SRC = path.resolve(process.env.FILTER_PHYSLAB ||
     path.join(path.dirname(fileURLToPath(import.meta.url)), '../../moodle-filter_physlab'),
     'amd/src');
-export const HAS_FILTER = fs.existsSync(path.join(FILTER_SRC, 'schema.js'));
+export const HAS_FILTER = fs.existsSync(path.join(FILTER_SRC, 'schema-lazy.js'));
 /** The presets came with phase 1 of the filter. */
-export const HAS_PRESETS = fs.existsSync(path.join(FILTER_SRC, 'presets.js'));
+export const HAS_PRESETS = fs.existsSync(path.join(FILTER_SRC, 'presets-lazy.js'));
 
 const resolve = (specifier, context, nextResolve) => {
     const m = /^filter_physlab\/(.+)$/.exec(specifier);

@@ -25,11 +25,15 @@ import assert from 'node:assert/strict';
 import {HAS_PRESETS} from './register.mjs';
 
 const skip = !HAS_PRESETS && 'filter_physlab with presets is not next to this repository';
-const load = async() => ({
-    model: await import('../amd/src/model.js'),
-    schema: await import('filter_physlab/schema'),
-    presets: await import('filter_physlab/presets'),
-});
+const load = async() => {
+    const presets = await import('filter_physlab/presets-lazy');
+    await presets.loadAllModules();
+    return {
+        model: await import('../amd/src/model-lazy.js'),
+        schema: await import('filter_physlab/schema-lazy'),
+        presets,
+    };
+};
 
 /**
  * Strings that echo their key, with gradelabel and freesim.
@@ -69,10 +73,14 @@ test('every preset is offered once, in the topic of its module', {skip}, async()
     assert.equal(offered.filter((v) => v.startsWith('module:')).length, schema.MODULES.length);
     assert.equal(model.topicOptions(2, strings()).length, 5);
     assert.equal(model.topicOptions(1, strings()).at(-1).value, 'projects');
-    // The project exercises are also listed under the topic Projects, each in the group of its module.
-    const projects = model.exerciseGroups('projects', strings()).flatMap((g) => g.options.map((o) => o.value));
-    assert.deepEqual(projects, presets.PRESETS.filter((p) => p.id.startsWith('project-')).map((p) => `preset:${p.id}`));
-    assert.ok(projects.length > 0);
+    assert.equal(model.topicOptions(2, strings()).at(-1).value, 'projects');
+    // The project exercises are also listed under the topic Projects, filtered by grade.
+    const g1Projects = model.exerciseGroups('projects', strings(), undefined, 1).flatMap((g) => g.options.map((o) => o.value));
+    const g2Projects = model.exerciseGroups('projects', strings(), undefined, 2).flatMap((g) => g.options.map((o) => o.value));
+    assert.ok(g1Projects.length >= 2);
+    assert.ok(g2Projects.length >= 2);
+    assert.deepEqual([...g1Projects, ...g2Projects].sort(),
+        presets.PRESETS.filter((p) => p.id.startsWith('project-')).map((p) => `preset:${p.id}`).sort());
     // Every module has a free simulation with parameters, also the grade 2 ones (refraction: two indices and an angle).
     assert.deepEqual(model.paramFields({schema: 'physlab-v1', module: 'optics'}, strings()).map((f) => f.id),
         ['n1', 'n2', 'incidence']);

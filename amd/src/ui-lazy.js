@@ -17,7 +17,7 @@
  * The PhysLab dialog in TinyMCE: choose grade, topic and exercise, set mode, title and parameters, see it live, insert
  * or edit.
  *
- * @module     tiny_physlab/ui
+ * @module     tiny_physlab/ui-lazy
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -28,11 +28,12 @@ import Templates from 'core/templates';
 import Notification from 'core/notification';
 import {getString, getStrings} from 'core/str';
 import {init as renderEmbeds} from 'filter_physlab/viewer';
-import {MODES} from 'filter_physlab/schema';
+import {MODES} from 'filter_physlab/schema-lazy';
+import {loadModule} from 'filter_physlab/presets-lazy';
 import {component} from './common';
 import {STARTER, buildEmbedHtml, parseEmbedConfig} from './embed';
 import {dialogContext, filterStringKeys, paramStringKeys, paramFields, buildConfig, exerciseOf, starterOf, topicOptions,
-    exerciseGroups, modeOptions} from './model';
+    exerciseGroups, modeOptions} from './model-lazy';
 
 const TINY_KEYS = ['dialogtitle', 'insert', 'update', 'placeholder', 'error_invalid', 'error_toolarge', 'previewfailed',
     'topic_projects', ...MODES.map((m) => `mode_${m}`)];
@@ -120,6 +121,7 @@ const newSeed = () => Math.floor(Math.random() * 2147483647);
 export const openDialog = async(editor, existingNode = null) => {
     const existing = existingNode ? parseEmbedConfig(existingNode.getAttribute('data-config')) : null;
     const current = existing || STARTER;
+    await loadModule(current.module);
     const strings = await loadStrings();
     await loadParamStrings(strings, current);
     const body = await Templates.render('tiny_physlab/dialog', dialogContext(current, strings));
@@ -178,6 +180,9 @@ export const openDialog = async(editor, existingNode = null) => {
     const exerciseChanged = async() => {
         const exercise = field('exercise').value;
         const config = exercise === exerciseOf(current) ? current : starterOf(exercise);
+        if (config) {
+            await loadModule(config.module);
+        }
         fillSelect(field('mode'), modeOptions(config, strings));
         await loadParamStrings(strings, config);
         const {html, js} = await Templates.renderForPromise('tiny_physlab/params',
@@ -192,7 +197,7 @@ export const openDialog = async(editor, existingNode = null) => {
      * @returns {Promise<void>}
      */
     const topicChanged = () => {
-        fillSelect(field('exercise'), exerciseGroups(field('topic').value, strings));
+        fillSelect(field('exercise'), exerciseGroups(field('topic').value, strings, undefined, Number(field('grade').value)));
         return exerciseChanged();
     };
 

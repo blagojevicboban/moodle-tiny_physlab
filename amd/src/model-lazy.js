@@ -19,14 +19,14 @@
  *
  * An exercise is a preset (`preset:<id>`) or the free simulation of a module (`module:<id>`).
  *
- * @module     tiny_physlab/model
+ * @module     tiny_physlab/model-lazy
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {MODES, MODULES, TOPICS, topicOf, validate} from 'filter_physlab/schema';
-import {PRESETS, presetById, expand} from 'filter_physlab/presets';
-import {paramValues} from 'filter_physlab/modules/common';
+import {MODES, MODULES, TOPICS, topicOf, validate} from 'filter_physlab/schema-lazy';
+import {PRESETS, presetById, expand} from 'filter_physlab/presets-lazy';
+import {paramValues} from 'filter_physlab/modules/common-lazy';
 
 /** The extra topic of every grade with the project exercises (presets whose id starts with project-). */
 export const PROJECTS = 'projects';
@@ -84,6 +84,17 @@ export const starterOf = (exercise) => {
 };
 
 /**
+ * Whether a grade has at least one project exercise.
+ *
+ * @param {number} grade
+ * @returns {boolean}
+ */
+const hasProjectsInGrade = (grade) => PRESETS.some((p) => {
+    const topic = topicOf(p.module);
+    return p.id.startsWith('project-') && topic && TOPICS[topic].grade === grade;
+});
+
+/**
  * The topics of a grade.
  *
  * @param {number} grade
@@ -91,18 +102,25 @@ export const starterOf = (exercise) => {
  * @param {string} [selected]
  * @returns {{value: string, label: string, selected: boolean}[]}
  */
-export const topicOptions = (grade, strings, selected) => Object.entries(TOPICS).filter(([, t]) => t.grade === grade)
-    .map(([value]) => ({value, label: strings[`topic_${value}`], selected: value === selected}))
-    .concat([{value: PROJECTS, label: strings[`topic_${PROJECTS}`], selected: selected === PROJECTS}]);
+export const topicOptions = (grade, strings, selected) => {
+    const list = Object.entries(TOPICS).filter(([, t]) => t.grade === grade)
+        .map(([value]) => ({value, label: strings[`topic_${value}`], selected: value === selected}));
+    if (hasProjectsInGrade(grade)) {
+        list.push({value: PROJECTS, label: strings[`topic_${PROJECTS}`], selected: selected === PROJECTS});
+    }
+    return list;
+};
 
 /**
- * The project exercises, one group per module; they are offered with the other exercises of their module as well.
+ * The project exercises of a grade (or all grades if omitted), one group per module.
  *
  * @param {Object} strings
  * @param {string} [selected]
+ * @param {number} [grade]
  * @returns {{label: string, options: {value: string, label: string, selected: boolean}[]}[]}
  */
-const projectGroups = (strings, selected) => MODULES
+const projectGroups = (strings, selected, grade) => MODULES
+    .filter((module) => !grade || TOPICS[topicOf(module)].grade === grade)
     .map((module) => ({label: strings[`module_${module}`], options: PRESETS
         .filter((p) => p.module === module && p.id.startsWith('project-'))
         .map((p) => ({value: `preset:${p.id}`, label: strings[`preset_${p.id}_title`],
@@ -115,10 +133,11 @@ const projectGroups = (strings, selected) => MODULES
  * @param {string} topic
  * @param {Object} strings with freesim(moduleName)
  * @param {string} [selected]
+ * @param {number} [grade]
  * @returns {{label: string, options: {value: string, label: string, selected: boolean}[]}[]} one group per module
  */
-export const exerciseGroups = (topic, strings, selected) => (topic === PROJECTS ? projectGroups(strings, selected)
-    : TOPICS[topic].modules.map((module) => {
+export const exerciseGroups = (topic, strings, selected, grade) => (topic === PROJECTS
+    ? projectGroups(strings, selected, grade) : TOPICS[topic].modules.map((module) => {
     const name = strings[`module_${module}`];
     const options = PRESETS.filter((p) => p.module === module)
         .map((p) => ({value: `preset:${p.id}`, label: strings[`preset_${p.id}_title`]}));
@@ -243,7 +262,7 @@ export const dialogContext = (config, strings) => {
     return {
         grades: GRADES.map((value) => ({value, label: strings.gradelabel(value), selected: value === grade})),
         topics: topicOptions(grade, strings, topic),
-        groups: exerciseGroups(topic, strings, exercise),
+        groups: exerciseGroups(topic, strings, exercise, grade),
         modes: modeOptions(config, strings),
         title: config.title || '',
         fixedseed: Number.isInteger(config.seed),
