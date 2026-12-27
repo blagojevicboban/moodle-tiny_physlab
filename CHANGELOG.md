@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-27
+
+- The dialog and its model are loaded only when the button is used, so every page of the site loads less JavaScript.
+- The topic Projects lists only the projects of the chosen grade.
+- Requires filter_physlab 0.9.0. Maturity: beta.
+
 ## 0.3.0
 
 - The dialog has a topic Projects in every grade with the project exercises of filter_physlab (presets whose id starts with project-, for now LED or an ordinary bulb); they are also listed in the topic of their module. New string topic_projects in en, sr_lt and sr_cr.

@@ -32,7 +32,7 @@ import {component, buttonName, menuItemName, icon, iconSvg} from './common';
  * @param {Element|null} [existingNode]
  */
 const open = (editor, existingNode = null) => {
-    import('./ui-lazy').then((ui) => {
+    import('tiny_physlab/ui-lazy').then((ui) => {
         ui.open(editor, existingNode);
         return null;
     }).catch(() => null);
