@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (2027010100), 2027-01-01
+
+- Graduated from beta to `MATURITY_STABLE` (1.0.0) alongside `filter_physlab` 1.0.0.
+
 ## 0.4.0 - 2026-12-27
 
 - The dialog and its model are loaded only when the button is used, so every page of the site loads less JavaScript.
